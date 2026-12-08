@@ -280,6 +280,7 @@ body.has-player{padding-bottom:196px}
     <div class="verses" id="modalVerses"></div>
     <div class="modal-actions">
       <button class="btn btn-gold" id="modalPlay" type="button">▶ &nbsp;Play This Song Here</button>
+      <a class="btn btn-ghost" id="modalFull" href="#" target="_blank" rel="noopener">Read Full Psalm (NIV) ↗</a>
       <button class="btn btn-ghost" id="modalClose" type="button">Close</button>
     </div>
   </div>
@@ -591,7 +592,8 @@ var grid=document.getElementById('grid'), emptyEl=document.getElementById('empty
     playerOverlay=document.getElementById('playerOverlay'), overlayTitle=document.getElementById('overlayTitle'),
     modalBack=document.getElementById('modalBack'), modalNum=document.getElementById('modalNum'),
     modalTitle=document.getElementById('modalTitle'), modalRef=document.getElementById('modalRef'),
-    modalVerses=document.getElementById('modalVerses'), modalPlay=document.getElementById('modalPlay');
+    modalVerses=document.getElementById('modalVerses'), modalPlay=document.getElementById('modalPlay'),
+    modalFull=document.getElementById('modalFull');
 var modalPsalm=null, nowKey=null, overlayTimers=[];
 var endTimer=null, nowId=null, nowLabel='';
 
@@ -728,6 +730,8 @@ function openRead(p){
   modalTitle.textContent=p.t;
   modalRef.textContent=p.ref;
   modalVerses.innerHTML=p.verses.map(function(v){return '<p><span class="vnum">'+v[0]+'</span>'+v[1]+'</p>';}).join('');
+  modalFull.href='https://www.biblegateway.com/passage/?search=Psalm%20'+p.n+'&version=NIV';
+  modalFull.textContent='Read Full Psalm '+p.n+' (NIV) ↗';
   modalBack.classList.add('show');
 }
 modalPlay.addEventListener('click',function(){ if(modalPsalm){ modalBack.classList.remove('show'); play(modalPsalm); }});
