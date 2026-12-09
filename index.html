@@ -99,31 +99,6 @@ h1,h2,h3,.serif{font-family:"Cormorant Garamond",Georgia,serif}
 .song-frame .empty{padding:28px 16px}
 
 
-/* PLAYLIST */
-.playlist{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
-.playlist-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.playlist-head h3{font-size:24px;margin:0;font-weight:600}
-.playlist-count{font-size:13.5px;color:var(--ink-soft)}
-.playlist-head .spacer{flex:1}
-.play-all-btn{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(180deg,#d9a84e,#b8862f);color:#fff;border:0;border-radius:999px;padding:10px 20px;font:inherit;font-weight:600;font-size:14.5px;cursor:pointer}
-.play-all-btn:disabled{opacity:.45;cursor:default}
-.playlist-clear{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
-.playlist-clear:disabled{opacity:.45;cursor:default}
-.playlist-hint{margin:8px 0 0;color:var(--ink-soft);font-size:14px;line-height:1.5}
-.playlist-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
-.playlist-list:empty{display:none}
-.playlist-item{display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px;min-width:0}
-.playlist-item.now{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
-.playlist-item .pl-num{color:var(--gold);font-weight:700;font-size:13px;white-space:nowrap}
-.playlist-item .pl-title{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
-.playlist-item button{border:1px solid var(--line);background:transparent;color:var(--ink-soft);border-radius:999px;width:32px;height:32px;font:inherit;font-size:14px;cursor:pointer;flex:none}
-.playlist-item button:hover{color:var(--ink)}
-.playlist-item .pl-play{width:auto;padding:0 14px;color:var(--ink);font-weight:600}
-.card-btns{display:flex;gap:8px;flex-wrap:wrap}
-.add-btn{display:inline-flex;align-items:center;justify-content:center;background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
-.add-btn.in{background:#fdf3d7;color:#8a6414;border-color:var(--gold-light)}
-@media (prefers-color-scheme: dark){.add-btn.in{background:#2c3d5c;color:var(--gold-pale)}}
-
 /* GRID */
 .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px}
 @media(min-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -278,18 +253,6 @@ body.has-player{padding-bottom:196px}
     </label>
     <span class="search-count" id="searchCount" aria-live="polite"></span>
   </div>
-
-  <section class="playlist" id="playlist" aria-label="My playlist">
-    <div class="playlist-head">
-      <h3>My Playlist</h3>
-      <span class="playlist-count" id="playlistCount"></span>
-      <span class="spacer"></span>
-      <button class="play-all-btn" id="playAllBtn" type="button">▶ Play All</button>
-      <button class="playlist-clear" id="playlistClearBtn" type="button">Clear</button>
-    </div>
-    <p class="playlist-hint" id="playlistHint">Tap “+ Playlist” on any Psalm below to add its song here, then press Play All to hear them in order, one after another. Your playlist is saved on this device.</p>
-    <ol class="playlist-list" id="playlistList"></ol>
-  </section>
 
   <div class="song-frame" id="songFrame" tabindex="0" role="region" aria-label="Psalm songs — scroll inside this frame to browse all 148 songs">
     <div class="grid" id="grid"></div>
@@ -658,9 +621,6 @@ var PSALMS = [
 var grid=document.getElementById('grid'), emptyEl=document.getElementById('empty'),
     searchInput=document.getElementById('psalmSearch'), searchClear=document.getElementById('searchClear'),
     searchCount=document.getElementById('searchCount'),
-    playlistList=document.getElementById('playlistList'), playlistCount=document.getElementById('playlistCount'),
-    playlistHint=document.getElementById('playlistHint'), playAllBtn=document.getElementById('playAllBtn'),
-    playlistClearBtn=document.getElementById('playlistClearBtn'),
     songFrame=document.getElementById('songFrame'),
     player=document.getElementById('player'), playerTitle=document.getElementById('playerTitle'),
     playerSub=document.getElementById('playerSub'), embedWrap=document.getElementById('embedWrap'),
@@ -673,59 +633,6 @@ var modalPsalm=null, nowKey=null, overlayTimers=[];
 var endTimer=null, nowId=null, nowLabel='';
 
 function excerpt(p){ return p.verses.map(function(v){return v[1];}).join(' '); }
-
-/* PLAYLIST — the visitor's own list of Psalm numbers, saved on this
-   device. Play All plays them in order: when a song's countdown ends
-   (finishPlayback), the next song in the queue starts automatically. */
-var playlist=[];
-try{ playlist=JSON.parse(localStorage.getItem('psalmsPlaylist')||'[]').filter(function(n){ return SONGS[n]; }); }catch(e){ playlist=[]; }
-var queueList=null, queueIndex=-1;
-function savePlaylist(){ try{ localStorage.setItem('psalmsPlaylist',JSON.stringify(playlist)); }catch(e){} }
-function psalmByNum(n){ return PSALMS.find(function(x){ return x.n===n; }); }
-function refreshAddButtons(){
-  document.querySelectorAll('.add-btn[data-add]').forEach(function(b){
-    var on=playlist.indexOf(+b.getAttribute('data-add'))>-1;
-    b.classList.toggle('in',on); b.textContent=on?'✓ In Playlist':'+ Playlist';
-  });
-}
-function togglePlaylist(n){
-  var i=playlist.indexOf(n);
-  if(i>-1) playlist.splice(i,1); else playlist.push(n);
-  savePlaylist(); renderPlaylist(); refreshAddButtons();
-}
-function renderPlaylist(){
-  playlistCount.textContent=playlist.length? (playlist.length+(playlist.length===1?' song':' songs')) : '';
-  playAllBtn.disabled=!playlist.length;
-  playlistClearBtn.disabled=!playlist.length;
-  playlistHint.style.display=playlist.length? 'none':'block';
-  playlistList.innerHTML='';
-  playlist.forEach(function(n,i){
-    var li=document.createElement('li');
-    li.className='playlist-item'+((queueList&&queueIndex===i&&queueList[i]===n&&nowKey==String(n))?' now':'');
-    li.innerHTML='<span class="pl-num">'+(i+1)+'. Psalm '+n+'</span>'
-      +'<span class="pl-title">“'+SONGS[n].title+'”</span>'
-      +'<button class="pl-play" type="button" aria-label="Play playlist from Psalm '+n+'">▶</button>'
-      +'<button class="pl-up" type="button" aria-label="Move Psalm '+n+' up"'+(i===0?' disabled':'')+'>↑</button>'
-      +'<button class="pl-down" type="button" aria-label="Move Psalm '+n+' down"'+(i===playlist.length-1?' disabled':'')+'>↓</button>'
-      +'<button class="pl-remove" type="button" aria-label="Remove Psalm '+n+' from playlist">×</button>';
-    li.querySelector('.pl-play').addEventListener('click',function(){ playPlaylistFrom(i); });
-    li.querySelector('.pl-up').addEventListener('click',function(){ movePlaylist(i,-1); });
-    li.querySelector('.pl-down').addEventListener('click',function(){ movePlaylist(i,1); });
-    li.querySelector('.pl-remove').addEventListener('click',function(){ togglePlaylist(n); });
-    playlistList.appendChild(li);
-  });
-}
-function movePlaylist(i,dir){
-  var j=i+dir; if(j<0||j>=playlist.length) return;
-  var t=playlist[i]; playlist[i]=playlist[j]; playlist[j]=t;
-  savePlaylist(); renderPlaylist();
-}
-function playPlaylistFrom(i){
-  if(!playlist.length) return;
-  queueList=playlist.slice(); queueIndex=i;
-  play(psalmByNum(queueList[queueIndex]),false,true);
-  renderPlaylist();
-}
 
 function render(){
   if(songFrame) songFrame.scrollTop=0;
@@ -758,14 +665,12 @@ function render(){
       +'<blockquote>“'+excerpt(p)+'”</blockquote>'
       +'<div class="ref">'+p.ref+'</div>'
       +'<div class="card-actions">'+lines
-      +'<div class="card-btns"><button class="read-btn" type="button">Read the Psalm</button>'
-      +'<button class="add-btn'+(playlist.indexOf(p.n)>-1?' in':'')+'" type="button" data-add="'+p.n+'">'+(playlist.indexOf(p.n)>-1?'✓ In Playlist':'+ Playlist')+'</button></div></div>';
+      +'<button class="read-btn" type="button">Read the Psalm</button></div>';
     card.querySelectorAll('.play-btn').forEach(function(b){
       if(b.getAttribute('data-song')===nowKey){ b.classList.add('playing'); b.innerHTML='♪ Playing'; }
       b.addEventListener('click',function(){ play(p, b.getAttribute('data-song').indexOf('-alt')>-1); });
     });
     card.querySelector('.read-btn').addEventListener('click',function(){ openRead(p); });
-    card.querySelector('.add-btn').addEventListener('click',function(){ togglePlaylist(p.n); });
     grid.appendChild(card);
   });
   emptyEl.style.display = shown? 'none':'block';
@@ -782,8 +687,7 @@ function showOverlay(songTitle){
   playerOverlay.classList.remove('hide');
   overlayTimers.push(setTimeout(hideOverlay, 4500));
 }
-function play(p, alt, fromQueue){
-  if(!fromQueue){ queueList=null; queueIndex=-1; }
+function play(p, alt){
   var s=SONGS[p.n]; if(!s) return;
   var id = alt ? s.altId : s.id;
   var songTitle = alt ? s.altTitle : s.title;
@@ -792,7 +696,7 @@ function play(p, alt, fromQueue){
   nowId=id; nowLabel='Psalm '+p.n+': '+songTitle;
   nowKey = p.n + (alt ? '-alt' : '');
   playerTitle.textContent='Psalm '+p.n+' — '+songTitle;
-  playerSub.textContent=queueList? ('My Playlist • song '+(queueIndex+1)+' of '+queueList.length) : 'Michael Xiong • playing here — keep reading while you listen';
+  playerSub.textContent='Michael Xiong • playing here — keep reading while you listen';
   showOverlay('Psalm '+p.n+' — '+songTitle);
   embedWrap.innerHTML='<iframe src="https://suno.com/embed/'+id+'?autoplay=1" title="Suno player — Psalm '+p.n+': '+songTitle+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="eager"></iframe>';
   var frame=embedWrap.querySelector('iframe');
@@ -807,16 +711,9 @@ function play(p, alt, fromQueue){
     b.classList.toggle('playing', on);
     b.innerHTML = on ? '♪ Playing' : '▶ Play';
   });
-  renderPlaylist();
 }
 function finishPlayback(){
   endTimer=null;
-  if(queueList&&queueIndex+1<queueList.length){
-    queueIndex++;
-    play(psalmByNum(queueList[queueIndex]),false,true);
-    return;
-  }
-  queueList=null; queueIndex=-1; renderPlaylist();
   if(!nowId) return;
   clearOverlayTimers();
   hideOverlay();
@@ -826,7 +723,6 @@ function finishPlayback(){
   document.querySelectorAll('.play-btn[data-song]').forEach(function(b){ b.classList.remove('playing'); b.innerHTML='▶ Play'; });
 }
 function stopPlayer(){
-  queueList=null; queueIndex=-1; renderPlaylist();
   if(endTimer){ clearTimeout(endTimer); endTimer=null; }
   nowId=null;
   clearOverlayTimers();
@@ -862,11 +758,8 @@ document.querySelectorAll('[data-play-alt]').forEach(function(b){
 document.querySelectorAll('[data-read]').forEach(function(b){
   b.addEventListener('click',function(){ var p=PSALMS.find(function(x){return x.n==+b.getAttribute('data-read');}); if(p) openRead(p); });
 });
-playAllBtn.addEventListener('click',function(){ playPlaylistFrom(0); });
-playlistClearBtn.addEventListener('click',function(){ playlist=[]; savePlaylist(); renderPlaylist(); refreshAddButtons(); });
 if(searchInput) searchInput.addEventListener('input',render);
 if(searchClear) searchClear.addEventListener('click',function(){ searchInput.value=''; render(); searchInput.focus(); });
-renderPlaylist();
 render();
 </script>
 </body>
