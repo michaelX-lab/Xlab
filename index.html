@@ -62,7 +62,7 @@ h1,h2,h3,.serif{font-family:"Cormorant Garamond",Georgia,serif}
 .wrap{max-width:1060px;margin:0 auto;padding:8px 18px 90px}
 .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:34px 0 6px}
 .section-head h2{font-size:38px;margin:0;font-weight:600}
-.section-head p{margin:4px 0 0;color:var(--ink-soft);max-width:560px;line-height:1.55}
+.section-head p{margin:4px 0 0;color:var(--ink-soft);max-width:500px;line-height:1.55}
 .spotlight{margin-top:22px;background:linear-gradient(135deg,#fff8e6,var(--card) 55%);border:1px solid var(--gold-pale);border-radius:var(--radius);box-shadow:var(--shadow);padding:26px;display:grid;gap:18px}
 @media (prefers-color-scheme: dark){.spotlight{background:linear-gradient(135deg,#233650,var(--card) 60%)}}
 @media(min-width:760px){.spotlight{grid-template-columns:1.2fr .8fr;align-items:center}}
@@ -190,19 +190,8 @@ footer .serif{font-size:19px;color:var(--gold);font-style:italic}
 .ov-title{font-family:"Cormorant Garamond",serif;font-size:21px;font-weight:600;line-height:1.15}
 @media (prefers-reduced-motion: reduce){.ov-eq span{animation:none;transform:scaleY(.7)}.player-overlay{transition:none}}
 
-/* NATIVE AUDIO PLAYER — plays Suno's audio file directly in this page,
-   so one tap on Play starts the song right away (the Suno embed would
-   not autoplay inside an iframe and demanded a second click). */
-.player-inner{display:flex;align-items:center;gap:14px;padding:10px 14px}
-.player-toggle{flex:none;width:54px;height:54px;border-radius:50%;border:0;background:linear-gradient(180deg,#d9a84e,#b8862f);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(184,134,47,.45)}
-.player-main{flex:1;min-width:0}
-.player-title{font-family:"Cormorant Garamond",serif;font-size:20px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.player-sub{font-size:12.5px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 6px}
-.player-seek{display:flex;align-items:center;gap:8px}
-.player-seek input[type=range]{flex:1;min-width:0;accent-color:var(--gold);height:20px;cursor:pointer}
-.player-time{font-size:12px;color:var(--ink-soft);white-space:nowrap;font-variant-numeric:tabular-nums}
 .player-close{position:absolute;top:-11px;right:8px;z-index:2;width:30px;height:30px;border-radius:50%;background:var(--paper-solid);border:1px solid var(--gold-pale);box-shadow:0 4px 12px rgba(30,46,74,.25);font-size:17px;line-height:1;color:var(--ink-soft);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
-body.has-player{padding-bottom:130px}
+body.has-player{padding-bottom:196px}
 
 /* MODAL */
 .modal-back{position:fixed;inset:0;background:rgba(20,32,52,.55);backdrop-filter:blur(4px);z-index:60;display:none;align-items:flex-end;justify-content:center}
@@ -324,19 +313,20 @@ body.has-player{padding-bottom:130px}
   Scripture quotations are from the Holy Bible, New International Version® (NIV®), excerpted for devotion.
 </footer>
 
-<!-- Now-playing bar: native audio player, starts on the first tap -->
+<!-- Now-playing bar with the embedded Suno player -->
 <div class="player" id="player" role="region" aria-label="Now playing">
+  <div class="sr-only" aria-live="polite">
+    <span id="playerTitle">Psalm 84 — Better In Your Courts</span>
+    <span id="playerSub">Michael Xiong • playing here — keep reading while you listen</span>
+  </div>
   <button class="player-close" id="playerClose" type="button" aria-label="Close player">×</button>
-  <div class="player-inner">
-    <button class="player-toggle" id="playerToggle" type="button" aria-label="Play or pause">▶</button>
-    <div class="player-main">
-      <div class="player-title" id="playerTitle">Psalm 84 — Better In Your Courts</div>
-      <div class="player-sub" id="playerSub">Michael Xiong</div>
-      <div class="player-seek">
-        <span class="player-time" id="playerTime">0:00</span>
-        <input type="range" id="playerSeek" min="0" max="100" value="0" step="0.1" aria-label="Seek">
-        <span class="player-time" id="playerDur">0:00</span>
-      </div>
+  <div class="embed-wrap" id="embedWrap"></div>
+  <div class="player-overlay hide" id="playerOverlay" aria-hidden="true">
+    <div class="ov-badge"><span></span><span></span></div>
+    <div class="ov-eq"><span></span><span></span><span></span><span></span><span></span></div>
+    <div>
+      <div class="ov-now">Now Playing</div>
+      <div class="ov-title" id="overlayTitle">Psalm 84 — Better In Your Courts</div>
     </div>
   </div>
 </div>
@@ -673,15 +663,14 @@ var grid=document.getElementById('grid'), emptyEl=document.getElementById('empty
     playlistClearBtn=document.getElementById('playlistClearBtn'),
     songFrame=document.getElementById('songFrame'),
     player=document.getElementById('player'), playerTitle=document.getElementById('playerTitle'),
-    playerSub=document.getElementById('playerSub'), playerToggle=document.getElementById('playerToggle'), playerSeek=document.getElementById('playerSeek'),
-    playerTime=document.getElementById('playerTime'), playerDur=document.getElementById('playerDur'),
+    playerSub=document.getElementById('playerSub'), embedWrap=document.getElementById('embedWrap'),
+    playerOverlay=document.getElementById('playerOverlay'), overlayTitle=document.getElementById('overlayTitle'),
     modalBack=document.getElementById('modalBack'), modalNum=document.getElementById('modalNum'),
     modalTitle=document.getElementById('modalTitle'), modalRef=document.getElementById('modalRef'),
     modalVerses=document.getElementById('modalVerses'), modalPlay=document.getElementById('modalPlay'),
     modalFull=document.getElementById('modalFull');
 var modalPsalm=null, nowKey=null, overlayTimers=[];
-var nowId=null, nowLabel='';
-var audio=new Audio(); audio.preload='auto';
+var endTimer=null, nowId=null, nowLabel='';
 
 function excerpt(p){ return p.verses.map(function(v){return v[1];}).join(' '); }
 
@@ -785,60 +774,68 @@ function render(){
   if(searchCount) searchCount.textContent = q? (shown+' of '+PSALMS.length+' Psalms') : '';
 }
 
-function fmtTime(sec){ if(!isFinite(sec)||sec<0) sec=0; var m=Math.floor(sec/60), r=Math.floor(sec%60); return m+':'+(r<10?'0':'')+r; }
-function syncPlayButtons(){
-  document.querySelectorAll('.play-btn[data-song]').forEach(function(b){
-    var on=b.getAttribute('data-song')===nowKey && !audio.paused;
-    b.classList.toggle('playing',on);
-    b.innerHTML=on?'♪ Playing':'▶ Play';
-  });
-  playerToggle.textContent=audio.paused?'▶':'❚❚';
+function clearOverlayTimers(){ overlayTimers.forEach(function(t){ clearTimeout(t); }); overlayTimers=[]; }
+function hideOverlay(){ playerOverlay.classList.add('hide'); }
+function showOverlay(songTitle){
+  clearOverlayTimers();
+  overlayTitle.textContent=songTitle;
+  playerOverlay.classList.remove('hide');
+  overlayTimers.push(setTimeout(hideOverlay, 4500));
 }
 function play(p, alt, fromQueue){
   if(!fromQueue){ queueList=null; queueIndex=-1; }
   var s=SONGS[p.n]; if(!s) return;
   var id = alt ? s.altId : s.id;
   var songTitle = alt ? s.altTitle : s.title;
+  var dur = alt ? s.altDur : s.dur;
+  if(endTimer){ clearTimeout(endTimer); endTimer=null; }
   nowId=id; nowLabel='Psalm '+p.n+': '+songTitle;
   nowKey = p.n + (alt ? '-alt' : '');
   playerTitle.textContent='Psalm '+p.n+' — '+songTitle;
-  playerSub.textContent=queueList? ('My Playlist • song '+(queueIndex+1)+' of '+queueList.length+' — the next song starts automatically') : 'Michael Xiong • playing here — keep reading while you listen';
-  /* Play Suno's audio file directly with the page's own audio element.
-     This runs inside the visitor's tap, so the browser lets the sound
-     start immediately — no second click inside an embed. */
-  audio.src='/api/audio?id='+id;
-  playerSeek.value=0; playerTime.textContent='0:00';
-  playerDur.textContent=fmtTime(alt?s.altDur:s.dur);
-  var promise=audio.play();
-  if(promise&&promise.catch) promise.catch(function(){
-    playerSub.textContent='Tap the play button to start the song';
-    syncPlayButtons();
+  playerSub.textContent=queueList? ('My Playlist • song '+(queueIndex+1)+' of '+queueList.length) : 'Michael Xiong • playing here — keep reading while you listen';
+  showOverlay('Psalm '+p.n+' — '+songTitle);
+  embedWrap.innerHTML='<iframe src="https://suno.com/embed/'+id+'?autoplay=1" title="Suno player — Psalm '+p.n+': '+songTitle+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="eager"></iframe>';
+  var frame=embedWrap.querySelector('iframe');
+  frame.addEventListener('load',function(){
+    overlayTimers.push(setTimeout(hideOverlay, 1100));
+    if(dur){ endTimer=setTimeout(finishPlayback, 1100 + dur*1000 + 700); }
   });
   player.classList.add('show');
   document.body.classList.add('has-player');
-  syncPlayButtons();
+  document.querySelectorAll('.play-btn[data-song]').forEach(function(b){
+    var on = b.getAttribute('data-song')===nowKey;
+    b.classList.toggle('playing', on);
+    b.innerHTML = on ? '♪ Playing' : '▶ Play';
+  });
   renderPlaylist();
 }
 function finishPlayback(){
+  endTimer=null;
   if(queueList&&queueIndex+1<queueList.length){
     queueIndex++;
     play(psalmByNum(queueList[queueIndex]),false,true);
     return;
   }
-  queueList=null; queueIndex=-1;
-  playerSub.textContent='Michael Xiong • finished — tap play to hear it again';
+  queueList=null; queueIndex=-1; renderPlaylist();
+  if(!nowId) return;
+  clearOverlayTimers();
+  hideOverlay();
+  embedWrap.innerHTML='<iframe src="https://suno.com/embed/'+nowId+'" title="Suno player — '+nowLabel+' (finished)" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="eager"></iframe>';
+  playerSub.textContent='Michael Xiong • finished — tap play in the player to hear it again';
   nowKey=null;
-  syncPlayButtons();
-  renderPlaylist();
+  document.querySelectorAll('.play-btn[data-song]').forEach(function(b){ b.classList.remove('playing'); b.innerHTML='▶ Play'; });
 }
 function stopPlayer(){
-  queueList=null; queueIndex=-1;
-  audio.pause(); audio.removeAttribute('src'); audio.load();
-  nowId=null; nowKey=null;
+  queueList=null; queueIndex=-1; renderPlaylist();
+  if(endTimer){ clearTimeout(endTimer); endTimer=null; }
+  nowId=null;
+  clearOverlayTimers();
+  hideOverlay();
   player.classList.remove('show');
   document.body.classList.remove('has-player');
-  syncPlayButtons();
-  renderPlaylist();
+  embedWrap.innerHTML='';
+  nowKey=null;
+  document.querySelectorAll('.play-btn[data-song]').forEach(function(b){ b.classList.remove('playing'); b.innerHTML='▶ Play'; });
 }
 function openRead(p){
   modalPsalm=p;
@@ -854,26 +851,6 @@ modalPlay.addEventListener('click',function(){ if(modalPsalm){ modalBack.classLi
 document.getElementById('modalClose').addEventListener('click',function(){ modalBack.classList.remove('show'); });
 modalBack.addEventListener('click',function(e){ if(e.target===modalBack) modalBack.classList.remove('show'); });
 document.getElementById('playerClose').addEventListener('click',stopPlayer);
-audio.addEventListener('ended',finishPlayback);
-audio.addEventListener('play',syncPlayButtons);
-audio.addEventListener('pause',syncPlayButtons);
-audio.addEventListener('loadedmetadata',function(){ playerDur.textContent=fmtTime(audio.duration); });
-audio.addEventListener('timeupdate',function(){
-  playerTime.textContent=fmtTime(audio.currentTime);
-  if(audio.duration) playerSeek.value=(audio.currentTime/audio.duration*100);
-});
-audio.addEventListener('error',function(){
-  if(nowId) playerSub.innerHTML='Could not load the audio here — <a href="https://suno.com/song/'+nowId+'" target="_blank" rel="noopener">listen on Suno ↗</a>';
-});
-playerToggle.addEventListener('click',function(){
-  if(!nowId) return;
-  if(audio.paused){ var pr=audio.play(); if(pr&&pr.catch) pr.catch(function(){}); }
-  else audio.pause();
-});
-playerSeek.addEventListener('input',function(){
-  if(audio.duration) audio.currentTime=playerSeek.value/100*audio.duration;
-});
-
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ modalBack.classList.remove('show'); }});
 
 document.querySelectorAll('[data-play]').forEach(function(b){
