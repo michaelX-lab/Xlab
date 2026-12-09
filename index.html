@@ -77,7 +77,19 @@ h1,h2,h3,.serif{font-family:"Cormorant Garamond",Georgia,serif}
    the whole page. The cards themselves are unchanged; only the scrolling
    moves in here. This keeps About Michael just a few swipes away, even when
    the list grows to 150 songs. */
-.song-frame{margin-top:20px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.45);box-shadow:var(--shadow);padding:14px;max-height:min(720px,78svh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--gold-light) transparent}
+
+/* SEARCH */
+.search-bar{margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.search-box{flex:1 1 280px;display:flex;align-items:center;gap:8px;background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 18px;box-shadow:var(--shadow)}
+.search-box:focus-within{outline:2px solid var(--gold);outline-offset:2px}
+.search-box .search-icon{color:var(--gold);font-size:17px;line-height:1}
+.search-box input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;padding:8px 0;outline:none}
+.search-box input::placeholder{color:var(--ink-soft)}
+.search-clear{border:1px solid var(--line);background:var(--card);color:var(--ink-soft);border-radius:999px;padding:7px 14px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;display:none}
+.search-clear:hover{color:var(--ink)}
+.search-count{font-size:14px;color:var(--ink-soft)}
+
+.song-frame{margin-top:14px;border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.45);box-shadow:var(--shadow);padding:14px;max-height:min(720px,78svh);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:var(--gold-light) transparent}
 @media (prefers-color-scheme: dark){.song-frame{background:rgba(255,255,255,.04)}}
 .song-frame::-webkit-scrollbar{width:10px}
 .song-frame::-webkit-scrollbar-track{background:transparent}
@@ -229,6 +241,15 @@ body.has-player{padding-bottom:196px}
       <h2>Psalms 1–148 in Song</h2>
       <p>Each card pairs the Scripture with Michael's song for that Psalm — 148 songs across 148 Psalms. Only two Psalms (149 and 150) are still to come. Press play and the song starts right here — it plays once through at the bottom of the page while you read the verses, then stops.</p>
     </div>
+  </div>
+
+  <div class="search-bar">
+    <label class="search-box">
+      <span class="search-icon" aria-hidden="true">⌕</span>
+      <input id="psalmSearch" type="search" placeholder="Search by Psalm number, song title, theme, or verse…" aria-label="Search Psalms by number, song title, theme, or verse text" autocomplete="off">
+      <button class="search-clear" id="searchClear" type="button">Clear</button>
+    </label>
+    <span class="search-count" id="searchCount" aria-live="polite"></span>
   </div>
 
   <div class="song-frame" id="songFrame" tabindex="0" role="region" aria-label="Psalm songs — scroll inside this frame to browse all 148 songs">
@@ -596,6 +617,8 @@ var PSALMS = [
 ];
 
 var grid=document.getElementById('grid'), emptyEl=document.getElementById('empty'),
+    searchInput=document.getElementById('psalmSearch'), searchClear=document.getElementById('searchClear'),
+    searchCount=document.getElementById('searchCount'),
     songFrame=document.getElementById('songFrame'),
     player=document.getElementById('player'), playerTitle=document.getElementById('playerTitle'),
     playerSub=document.getElementById('playerSub'), embedWrap=document.getElementById('embedWrap'),
@@ -613,7 +636,19 @@ function render(){
   if(songFrame) songFrame.scrollTop=0;
   grid.innerHTML='';
   var shown=0;
+  var q=(searchInput?searchInput.value:'').trim().toLowerCase();
+  var terms=q?q.split(/\s+/):[];
   PSALMS.forEach(function(p){
+    if(terms.length){
+      var numMatch=q.match(/^(?:psalm\s*)?(\d{1,3})$/);
+      if(numMatch){ if(p.n!==parseInt(numMatch[1],10)) return; }
+      else{
+      var sg=SONGS[p.n]||{};
+      var hay=('psalm '+p.n+' '+p.n+' '+p.t+' '+p.theme+' '+p.ref+' '+(sg.title||'')+' '+(sg.altTitle||'')+' '+excerpt(p)).toLowerCase();
+      var ok=terms.every(function(t){ return hay.indexOf(t)>-1; });
+      if(!ok) return;
+      }
+    }
     shown++;
     var s=SONGS[p.n];
     var lines='<div class="song-line"><span class="song-name">“'+s.title+'”</span>'
@@ -637,6 +672,9 @@ function render(){
     grid.appendChild(card);
   });
   emptyEl.style.display = shown? 'none':'block';
+  if(!shown) emptyEl.textContent='No Psalms match your search. Try a Psalm number, a song title, or a word from the verses.';
+  if(searchClear) searchClear.style.display = q? 'block':'none';
+  if(searchCount) searchCount.textContent = q? (shown+' of '+PSALMS.length+' Psalms') : '';
 }
 
 function clearOverlayTimers(){ overlayTimers.forEach(function(t){ clearTimeout(t); }); overlayTimers=[]; }
@@ -759,6 +797,8 @@ document.querySelectorAll('[data-play-alt]').forEach(function(b){
 document.querySelectorAll('[data-read]').forEach(function(b){
   b.addEventListener('click',function(){ var p=PSALMS.find(function(x){return x.n==+b.getAttribute('data-read');}); if(p) openRead(p); });
 });
+if(searchInput) searchInput.addEventListener('input',render);
+if(searchClear) searchClear.addEventListener('click',function(){ searchInput.value=''; render(); searchInput.focus(); });
 render();
 </script>
 </body>
