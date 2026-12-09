@@ -166,7 +166,7 @@ footer .serif{font-size:19px;color:var(--gold);font-style:italic}
    or reads. While the embed starts, a "Now Playing" cover
    (pause badge + equalizer, no play button) hides the embed's own play
    button, so one tap on a card is all anyone ever needs. */
-.player{position:fixed;left:12px;right:12px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:50;background:var(--paper-solid);border:1px solid var(--gold-pale);border-radius:12px;box-shadow:0 10px 28px rgba(30,46,74,.24);padding:6px;display:none;max-width:500px;margin:0 auto}
+.player{position:fixed;left:12px;right:12px;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:50;background:var(--paper-solid);border:1px solid var(--gold-pale);border-radius:12px;box-shadow:0 10px 28px rgba(30,46,74,.24);padding:6px;display:none;max-width:560px;margin:0 auto}
 .player.show{display:block}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -189,8 +189,20 @@ footer .serif{font-size:19px;color:var(--gold);font-style:italic}
 .ov-now{font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-light)}
 .ov-title{font-family:"Cormorant Garamond",serif;font-size:21px;font-weight:600;line-height:1.15}
 @media (prefers-reduced-motion: reduce){.ov-eq span{animation:none;transform:scaleY(.7)}.player-overlay{transition:none}}
+
+/* NATIVE AUDIO PLAYER — plays Suno's audio file directly in this page,
+   so one tap on Play starts the song right away (the Suno embed would
+   not autoplay inside an iframe and demanded a second click). */
+.player-inner{display:flex;align-items:center;gap:14px;padding:10px 14px}
+.player-toggle{flex:none;width:54px;height:54px;border-radius:50%;border:0;background:linear-gradient(180deg,#d9a84e,#b8862f);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(184,134,47,.45)}
+.player-main{flex:1;min-width:0}
+.player-title{font-family:"Cormorant Garamond",serif;font-size:20px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-sub{font-size:12.5px;color:var(--ink-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:2px 0 6px}
+.player-seek{display:flex;align-items:center;gap:8px}
+.player-seek input[type=range]{flex:1;min-width:0;accent-color:var(--gold);height:20px;cursor:pointer}
+.player-time{font-size:12px;color:var(--ink-soft);white-space:nowrap;font-variant-numeric:tabular-nums}
 .player-close{position:absolute;top:-11px;right:8px;z-index:2;width:30px;height:30px;border-radius:50%;background:var(--paper-solid);border:1px solid var(--gold-pale);box-shadow:0 4px 12px rgba(30,46,74,.25);font-size:17px;line-height:1;color:var(--ink-soft);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
-body.has-player{padding-bottom:196px}
+body.has-player{padding-bottom:130px}
 
 /* MODAL */
 .modal-back{position:fixed;inset:0;background:rgba(20,32,52,.55);backdrop-filter:blur(4px);z-index:60;display:none;align-items:flex-end;justify-content:center}
@@ -312,20 +324,19 @@ body.has-player{padding-bottom:196px}
   Scripture quotations are from the Holy Bible, New International Version® (NIV®), excerpted for devotion.
 </footer>
 
-<!-- Now-playing bar with the embedded Suno player -->
+<!-- Now-playing bar: native audio player, starts on the first tap -->
 <div class="player" id="player" role="region" aria-label="Now playing">
-  <div class="sr-only" aria-live="polite">
-    <span id="playerTitle">Psalm 84 — Better In Your Courts</span>
-    <span id="playerSub">Michael Xiong • playing here — keep reading while you listen</span>
-  </div>
   <button class="player-close" id="playerClose" type="button" aria-label="Close player">×</button>
-  <div class="embed-wrap" id="embedWrap"></div>
-  <div class="player-overlay hide" id="playerOverlay" aria-hidden="true">
-    <div class="ov-badge"><span></span><span></span></div>
-    <div class="ov-eq"><span></span><span></span><span></span><span></span><span></span></div>
-    <div>
-      <div class="ov-now">Now Playing</div>
-      <div class="ov-title" id="overlayTitle">Psalm 84 — Better In Your Courts</div>
+  <div class="player-inner">
+    <button class="player-toggle" id="playerToggle" type="button" aria-label="Play or pause">▶</button>
+    <div class="player-main">
+      <div class="player-title" id="playerTitle">Psalm 84 — Better In Your Courts</div>
+      <div class="player-sub" id="playerSub">Michael Xiong</div>
+      <div class="player-seek">
+        <span class="player-time" id="playerTime">0:00</span>
+        <input type="range" id="playerSeek" min="0" max="100" value="0" step="0.1" aria-label="Seek">
+        <span class="player-time" id="playerDur">0:00</span>
+      </div>
     </div>
   </div>
 </div>
@@ -662,14 +673,15 @@ var grid=document.getElementById('grid'), emptyEl=document.getElementById('empty
     playlistClearBtn=document.getElementById('playlistClearBtn'),
     songFrame=document.getElementById('songFrame'),
     player=document.getElementById('player'), playerTitle=document.getElementById('playerTitle'),
-    playerSub=document.getElementById('playerSub'), embedWrap=document.getElementById('embedWrap'),
-    playerOverlay=document.getElementById('playerOverlay'), overlayTitle=document.getElementById('overlayTitle'),
+    playerSub=document.getElementById('playerSub'), playerToggle=document.getElementById('playerToggle'), playerSeek=document.getElementById('playerSeek'),
+    playerTime=document.getElementById('playerTime'), playerDur=document.getElementById('playerDur'),
     modalBack=document.getElementById('modalBack'), modalNum=document.getElementById('modalNum'),
     modalTitle=document.getElementById('modalTitle'), modalRef=document.getElementById('modalRef'),
     modalVerses=document.getElementById('modalVerses'), modalPlay=document.getElementById('modalPlay'),
     modalFull=document.getElementById('modalFull');
 var modalPsalm=null, nowKey=null, overlayTimers=[];
-var endTimer=null, nowId=null, nowLabel='';
+var nowId=null, nowLabel='';
+var audio=new Audio(); audio.preload='auto';
 
 function excerpt(p){ return p.verses.map(function(v){return v[1];}).join(' '); }
 
@@ -773,109 +785,60 @@ function render(){
   if(searchCount) searchCount.textContent = q? (shown+' of '+PSALMS.length+' Psalms') : '';
 }
 
-function clearOverlayTimers(){ overlayTimers.forEach(function(t){ clearTimeout(t); }); overlayTimers=[]; }
-function hideOverlay(){ playerOverlay.classList.add('hide'); }
-function showOverlay(songTitle){
-  /* Show the "already playing" cover the instant Play is tapped: pause
-     badge + moving bars, and NO play button anywhere — so nobody thinks
-     they have to tap a second time while the song is starting. */
-  clearOverlayTimers();
-  overlayTitle.textContent=songTitle;
-  playerOverlay.classList.remove('hide');
-  /* Safety net: even if the embed is slow to report loading, lift the
-     cover after a few seconds so the real player is never stuck hidden. */
-  overlayTimers.push(setTimeout(hideOverlay, 4500));
+function fmtTime(sec){ if(!isFinite(sec)||sec<0) sec=0; var m=Math.floor(sec/60), r=Math.floor(sec%60); return m+':'+(r<10?'0':'')+r; }
+function syncPlayButtons(){
+  document.querySelectorAll('.play-btn[data-song]').forEach(function(b){
+    var on=b.getAttribute('data-song')===nowKey && !audio.paused;
+    b.classList.toggle('playing',on);
+    b.innerHTML=on?'♪ Playing':'▶ Play';
+  });
+  playerToggle.textContent=audio.paused?'▶':'❚❚';
 }
 function play(p, alt, fromQueue){
   if(!fromQueue){ queueList=null; queueIndex=-1; }
   var s=SONGS[p.n]; if(!s) return;
   var id = alt ? s.altId : s.id;
   var songTitle = alt ? s.altTitle : s.title;
-  var dur = alt ? s.altDur : s.dur;
-  if(endTimer){ clearTimeout(endTimer); endTimer=null; }
   nowId=id; nowLabel='Psalm '+p.n+': '+songTitle;
   nowKey = p.n + (alt ? '-alt' : '');
   playerTitle.textContent='Psalm '+p.n+' — '+songTitle;
   playerSub.textContent=queueList? ('My Playlist • song '+(queueIndex+1)+' of '+queueList.length+' — the next song starts automatically') : 'Michael Xiong • playing here — keep reading while you listen';
-  showOverlay('Psalm '+p.n+' — '+songTitle);
-  /* Load (or swap) the Suno embed player in the fixed bottom bar. The iframe
-     lives outside the grid and modal, so the song keeps playing while the
-     visitor scrolls or reads a Psalm.
-     The ?autoplay=1 parameter is what makes ONE click enough: Suno's embed
-     player reads that flag from its own address and starts the song by
-     itself about a second after it loads — no second click on the player's
-     own Play button. (Verified in the embed's own code, which checks
-     autoplay=1/true and then calls playClip on the song.) The iframe is
-     created inside the visitor's click, and allow="autoplay" passes that
-     click's permission through, so the browser lets the sound start. */
-  embedWrap.innerHTML='<iframe src="https://suno.com/embed/'+id+'?autoplay=1" title="Suno player — Psalm '+p.n+': '+songTitle+'" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="eager"></iframe>';
-  /* Once the embed page itself has loaded, its autoplay starts the song
-     about a second later. Hold the "already playing" cover until then,
-     then fade it: the player revealed underneath is already playing and
-     shows its own pause button (tap it and its play button returns). */
-  var frame=embedWrap.querySelector('iframe');
-  frame.addEventListener('load',function(){
-    overlayTimers.push(setTimeout(hideOverlay, 1100));
-    /* PLAY ONCE, THEN STOP. The looping is Suno's embed, not this page:
-       the embed's player defaults to "continuous play", and with a
-       one-song queue its end-of-song handler restarts the same song
-       forever. The embed reads only ?autoplay from its address — there
-       is no loop/repeat/continuous parameter, and it sends the parent
-       page no playback events (cross-origin), so the loop cannot be
-       switched off from outside. Instead, this page knows each song's
-       true length (dur, from Suno's own song data) and counts it down
-       from the moment the embed's autoplay starts (~1s after load,
-       plus a small grace for buffering). At the end it swaps in a
-       fresh embed WITHOUT autoplay: the player sits stopped at the
-       start of the song, and nothing plays again unless the visitor
-       taps play on purpose. Note: pausing inside the embed can't be
-       seen from here, so the countdown keeps wall-clock time — a long
-       pause can make the stopped player appear before the song's end,
-       and one tap on Play starts it again. */
-    if(dur){
-      endTimer=setTimeout(finishPlayback, 1100 + dur*1000 + 700);
-    }
+  /* Play Suno's audio file directly with the page's own audio element.
+     This runs inside the visitor's tap, so the browser lets the sound
+     start immediately — no second click inside an embed. */
+  audio.src='https://cdn1.suno.ai/'+id+'.mp3';
+  playerSeek.value=0; playerTime.textContent='0:00';
+  playerDur.textContent=fmtTime(alt?s.altDur:s.dur);
+  var promise=audio.play();
+  if(promise&&promise.catch) promise.catch(function(){
+    playerSub.textContent='Tap the play button to start the song';
+    syncPlayButtons();
   });
   player.classList.add('show');
   document.body.classList.add('has-player');
-  document.querySelectorAll('.play-btn[data-song]').forEach(function(b){
-    var on = b.getAttribute('data-song')===nowKey;
-    b.classList.toggle('playing', on);
-    b.innerHTML = on ? '♪ Playing' : '▶ Play';
-  });
+  syncPlayButtons();
+  renderPlaylist();
 }
 function finishPlayback(){
-  /* The song has played once, all the way through. Reload the embed
-     with no autoplay flag so it sits stopped at 0:00 — its own Play
-     button is there if the visitor wants to hear it again on purpose,
-     but the song can never loop back and restart by itself. */
-  endTimer=null;
   if(queueList&&queueIndex+1<queueList.length){
     queueIndex++;
     play(psalmByNum(queueList[queueIndex]),false,true);
-    renderPlaylist();
     return;
   }
-  queueList=null; queueIndex=-1; renderPlaylist();
-  if(!nowId) return;
-  clearOverlayTimers();
-  hideOverlay();
-  embedWrap.innerHTML='<iframe src="https://suno.com/embed/'+nowId+'" title="Suno player — '+nowLabel+' (finished)" allow="autoplay; encrypted-media; fullscreen" allowfullscreen loading="eager"></iframe>';
-  playerSub.textContent='Michael Xiong • finished — tap play in the player to hear it again';
+  queueList=null; queueIndex=-1;
+  playerSub.textContent='Michael Xiong • finished — tap play to hear it again';
   nowKey=null;
-  document.querySelectorAll('.play-btn[data-song]').forEach(function(b){ b.classList.remove('playing'); b.innerHTML='▶ Play'; });
+  syncPlayButtons();
+  renderPlaylist();
 }
 function stopPlayer(){
-  queueList=null; queueIndex=-1; renderPlaylist();
-  if(endTimer){ clearTimeout(endTimer); endTimer=null; }
-  nowId=null;
-  clearOverlayTimers();
-  hideOverlay();
+  queueList=null; queueIndex=-1;
+  audio.pause(); audio.removeAttribute('src'); audio.load();
+  nowId=null; nowKey=null;
   player.classList.remove('show');
   document.body.classList.remove('has-player');
-  embedWrap.innerHTML='';
-  nowKey=null;
-  document.querySelectorAll('.play-btn[data-song]').forEach(function(b){ b.classList.remove('playing'); b.innerHTML='▶ Play'; });
+  syncPlayButtons();
+  renderPlaylist();
 }
 function openRead(p){
   modalPsalm=p;
@@ -891,6 +854,26 @@ modalPlay.addEventListener('click',function(){ if(modalPsalm){ modalBack.classLi
 document.getElementById('modalClose').addEventListener('click',function(){ modalBack.classList.remove('show'); });
 modalBack.addEventListener('click',function(e){ if(e.target===modalBack) modalBack.classList.remove('show'); });
 document.getElementById('playerClose').addEventListener('click',stopPlayer);
+audio.addEventListener('ended',finishPlayback);
+audio.addEventListener('play',syncPlayButtons);
+audio.addEventListener('pause',syncPlayButtons);
+audio.addEventListener('loadedmetadata',function(){ playerDur.textContent=fmtTime(audio.duration); });
+audio.addEventListener('timeupdate',function(){
+  playerTime.textContent=fmtTime(audio.currentTime);
+  if(audio.duration) playerSeek.value=(audio.currentTime/audio.duration*100);
+});
+audio.addEventListener('error',function(){
+  if(nowId) playerSub.innerHTML='Could not load the audio here — <a href="https://suno.com/song/'+nowId+'" target="_blank" rel="noopener">listen on Suno ↗</a>';
+});
+playerToggle.addEventListener('click',function(){
+  if(!nowId) return;
+  if(audio.paused){ var pr=audio.play(); if(pr&&pr.catch) pr.catch(function(){}); }
+  else audio.pause();
+});
+playerSeek.addEventListener('input',function(){
+  if(audio.duration) audio.currentTime=playerSeek.value/100*audio.duration;
+});
+
 document.addEventListener('keydown',function(e){ if(e.key==='Escape'){ modalBack.classList.remove('show'); }});
 
 document.querySelectorAll('[data-play]').forEach(function(b){
