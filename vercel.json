@@ -1,5 +1,8 @@
 {
   "functions": {
-    "api/audio.js": { "maxDuration": 60 }
+    "api/audio.js": {
+      "maxDuration": 60,
+      "includeFiles": "node_modules/ffmpeg-static/**"
+    }
   }
 }

@@ -30,7 +30,8 @@ module.exports = async (req, res) => {
     '-vn', '-codec:a', 'libmp3lame', '-b:a', '128k',
     '-f', 'mp3', 'pipe:1',
   ]);
-  ff.on('error', () => { try { res.end(); } catch (e) {} });
+  ff.on('error', (e) => { console.error('ffmpeg spawn error', e); try { res.end(); } catch (err) {} });
+  ff.stderr.on('data', (d) => console.error('ffmpeg:', String(d).slice(0, 500)));
   Readable.fromWeb(upstream.body).pipe(ff.stdin);
   ff.stdin.on('error', () => {});
   ff.stdout.pipe(res);
