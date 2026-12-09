@@ -806,7 +806,7 @@ function play(p, alt, fromQueue){
   /* Play Suno's audio file directly with the page's own audio element.
      This runs inside the visitor's tap, so the browser lets the sound
      start immediately — no second click inside an embed. */
-  audio.src='https://cdn1.suno.ai/'+id+'.mp3';
+  audio.src='https://d2lwuy8qc234o3.cloudfront.net/1/clip/'+id+'.m4a';
   playerSeek.value=0; playerTime.textContent='0:00';
   playerDur.textContent=fmtTime(alt?s.altDur:s.dur);
   var promise=audio.play();
