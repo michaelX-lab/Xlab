@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "api/audio.js": { "maxDuration": 60 }
+  }
+}
